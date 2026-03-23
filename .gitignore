@@ -1,0 +1,5 @@
+site/
+*.pdf
+*.html
+__pycache__/
+.DS_Store

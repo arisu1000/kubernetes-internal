@@ -1,0 +1,13 @@
+/* 코드 블록 폰트 크기 */
+.highlight code { font-size: 0.82em; }
+pre code { font-size: 0.82em; }
+
+/* 테이블 가독성 */
+.md-typeset table:not([class]) { font-size: 0.82em; }
+.md-typeset table:not([class]) th { background-color: var(--md-primary-fg-color); color: white; }
+
+/* Mermaid 다이어그램 중앙 정렬 */
+.mermaid { text-align: center; margin: 1.5em 0; }
+
+/* 한국어 폰트 */
+body { word-break: keep-all; }

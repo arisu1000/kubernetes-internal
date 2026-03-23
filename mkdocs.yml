@@ -1,0 +1,104 @@
+site_name: Kubernetes 내부 동작 완전 분석
+site_description: K8s 소스 코드와 Linux 커널까지 파고드는 Kubernetes 내부 구조 분석
+site_author: wcjung
+docs_dir: docs
+repo_url: https://github.com/arisu1000/kubernetes-internal
+repo_name: arisu1000/kubernetes-internal
+
+theme:
+  name: material
+  language: ko
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-7
+        name: 다크 모드로 전환
+    - scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-4
+        name: 라이트 모드로 전환
+  font:
+    text: Noto Sans KR
+    code: JetBrains Mono
+  features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - navigation.footer
+    - search.highlight
+    - search.suggest
+    - content.code.copy
+    - content.code.annotate
+    - toc.follow
+
+markdown_extensions:
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.tabbed:
+      alternate_style: true
+  - admonition
+  - pymdownx.details
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - tables
+  - toc:
+      permalink: true
+      toc_depth: 3
+
+extra_javascript:
+  - https://unpkg.com/mermaid@10/dist/mermaid.min.js
+
+extra_css:
+  - stylesheets/extra.css
+
+nav:
+  - 홈: index.md
+  - PART 1 기반 기술:
+    - Ch1 전체 아키텍처 조감: part01/ch01.md
+    - Ch2 Go 런타임과 Kubernetes: part01/ch02.md
+    - Ch3 etcd - K8s의 심장: part01/ch03.md
+  - PART 2 Control Plane:
+    - Ch4 kube-apiserver 완전 분석: part02/ch04.md
+    - Ch5 kube-scheduler 완전 분석: part02/ch05.md
+    - Ch6 kube-controller-manager 완전 분석: part02/ch06.md
+  - PART 3 Data Plane:
+    - Ch7 kubelet 완전 분석: part03/ch07.md
+    - Ch8 CRI 완전 분석: part03/ch08.md
+    - Ch9 컨테이너 런타임 심층 분석: part03/ch09.md
+    - Ch10 kube-proxy와 서비스 로드밸런싱: part03/ch10.md
+  - PART 4 네트워킹:
+    - Ch11 CNI와 Pod 네트워킹: part04/ch11.md
+    - Ch12 Service Discovery와 DNS: part04/ch12.md
+    - Ch13 TCP/UDP DSR과 고성능 로드밸런싱: part04/ch13.md
+    - Ch14 eBPF와 차세대 K8s 네트워킹: part04/ch14.md
+  - PART 5 스토리지:
+    - Ch15 Kubernetes 볼륨 관리: part05/ch15.md
+    - Ch16 CSI 심층 분석: part05/ch16.md
+  - PART 6 보안:
+    - Ch17 인증/인가와 RBAC: part06/ch17.md
+    - Ch18 Pod 보안과 런타임 보안: part06/ch18.md
+  - PART 7 확장성 · 관측성 · 성능:
+    - Ch19 Kubernetes 확장 메커니즘: part07/ch19.md
+    - Ch20 관측성 - 메트릭/로깅/트레이싱: part07/ch20.md
+    - Ch21 성능 분석과 튜닝: part07/ch21.md
+  - 부록:
+    - 부록 A 개발 환경 설정: appendix/appendix-a.md
+    - 부록 B K8s 소스 코드 탐색 가이드: appendix/appendix-b.md
+    - 부록 C Linux 커널 소스 참조 가이드: appendix/appendix-c.md
+    - 부록 D Kubernetes 1.35 주요 변경사항: appendix/appendix-d.md
