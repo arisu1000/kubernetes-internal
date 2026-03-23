@@ -1,0 +1,2461 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="K8s 소스 코드와 Linux 커널까지 파고드는 Kubernetes 내부 구조 분석">
+      
+      
+        <meta name="author" content="wcjung">
+      
+      
+      
+        <link rel="prev" href="../..">
+      
+      
+        <link rel="next" href="../ch02/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+    
+    
+      
+        <title>Ch1 전체 아키텍처 조감 - Kubernetes 내부 동작 완전 분석</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Noto+Sans+KR:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Noto Sans KR";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#chapter-1-kubernetes" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../.." title="Kubernetes 내부 동작 완전 분석" class="md-header__button md-logo" aria-label="Kubernetes 내부 동작 완전 분석" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Kubernetes 내부 동작 완전 분석
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Ch1 전체 아키텍처 조감
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/arisu1000/kubernetes-internal" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    arisu1000/kubernetes-internal
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="탭" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  홈
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="./" class="md-tabs__link">
+          
+  
+  
+  PART 1 기반 기술
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../part02/ch04/" class="md-tabs__link">
+          
+  
+  
+  PART 2 Control Plane
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../part03/ch07/" class="md-tabs__link">
+          
+  
+  
+  PART 3 Data Plane
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../part04/ch11/" class="md-tabs__link">
+          
+  
+  
+  PART 4 네트워킹
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../part05/ch15/" class="md-tabs__link">
+          
+  
+  
+  PART 5 스토리지
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../part06/ch17/" class="md-tabs__link">
+          
+  
+  
+  PART 6 보안
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../part07/ch19/" class="md-tabs__link">
+          
+  
+  
+  PART 7 확장성 · 관측성 · 성능
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../appendix/appendix-a/" class="md-tabs__link">
+          
+  
+  
+  부록
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Kubernetes 내부 동작 완전 분석" class="md-nav__button md-logo" aria-label="Kubernetes 내부 동작 완전 분석" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Kubernetes 내부 동작 완전 분석
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/arisu1000/kubernetes-internal" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    arisu1000/kubernetes-internal
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PART 1 기반 기술
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    PART 1 기반 기술
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ch1 전체 아키텍처 조감
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ch1 전체 아키텍처 조감
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#11-kubernetes-" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1 Kubernetes란 무엇인가 - 운영 관점이 아닌 구현 관점
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1.1 Kubernetes란 무엇인가 - 운영 관점이 아닌 구현 관점">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#kubernetes-135-timbernetes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Kubernetes 1.35 (Timbernetes)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2 전체 컴포넌트 아키텍처
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1.2 전체 컴포넌트 아키텍처">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#control-plane" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Control Plane 컴포넌트
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#worker-node" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Worker Node 컴포넌트
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#13" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.3 이벤트 기반 아키텍처의 본질
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1.3 이벤트 기반 아키텍처의 본질">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#level-triggered-vs-edge-triggered" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Level-Triggered vs Edge-Triggered
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#informer-watch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Informer 패턴 - Watch의 효율적 구현
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#14-kubernetes-mono-repo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.4 Kubernetes mono-repo 구조 탐색
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1.4 Kubernetes mono-repo 구조 탐색">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#staging" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        staging/ 디렉토리의 의미
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#15-" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.5 하나의 요청이 처리되기까지 - 전체 흐름 추적
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        요약
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch02/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ch2 Go 런타임과 Kubernetes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ch03/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ch3 etcd - K8s의 심장
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PART 2 Control Plane
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    PART 2 Control Plane
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part02/ch04/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ch4 kube-apiserver 완전 분석
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part02/ch05/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ch5 kube-scheduler 완전 분석
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part02/ch06/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ch6 kube-controller-manager 완전 분석
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PART 3 Data Plane
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    PART 3 Data Plane
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part03/ch07/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ch7 kubelet 완전 분석
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part03/ch08/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ch8 CRI 완전 분석
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part03/ch09/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ch9 컨테이너 런타임 심층 분석
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part03/ch10/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ch10 kube-proxy와 서비스 로드밸런싱
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PART 4 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    PART 4 네트워킹
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part04/ch11/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ch11 CNI와 Pod 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part04/ch12/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ch12 Service Discovery와 DNS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part04/ch13/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ch13 TCP/UDP DSR과 고성능 로드밸런싱
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part04/ch14/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ch14 eBPF와 차세대 K8s 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PART 5 스토리지
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    PART 5 스토리지
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part05/ch15/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ch15 Kubernetes 볼륨 관리
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part05/ch16/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ch16 CSI 심층 분석
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PART 6 보안
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    PART 6 보안
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part06/ch17/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ch17 인증/인가와 RBAC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part06/ch18/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ch18 Pod 보안과 런타임 보안
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PART 7 확장성 · 관측성 · 성능
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    PART 7 확장성 · 관측성 · 성능
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part07/ch19/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ch19 Kubernetes 확장 메커니즘
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part07/ch20/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ch20 관측성 - 메트릭/로깅/트레이싱
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part07/ch21/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ch21 성능 분석과 튜닝
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    부록
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    부록
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../appendix/appendix-a/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    부록 A 개발 환경 설정
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../appendix/appendix-b/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    부록 B K8s 소스 코드 탐색 가이드
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../appendix/appendix-c/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    부록 C Linux 커널 소스 참조 가이드
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../appendix/appendix-d/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    부록 D Kubernetes 1.35 주요 변경사항
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#11-kubernetes-" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1 Kubernetes란 무엇인가 - 운영 관점이 아닌 구현 관점
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1.1 Kubernetes란 무엇인가 - 운영 관점이 아닌 구현 관점">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#kubernetes-135-timbernetes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Kubernetes 1.35 (Timbernetes)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2 전체 컴포넌트 아키텍처
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1.2 전체 컴포넌트 아키텍처">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#control-plane" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Control Plane 컴포넌트
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#worker-node" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Worker Node 컴포넌트
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#13" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.3 이벤트 기반 아키텍처의 본질
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1.3 이벤트 기반 아키텍처의 본질">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#level-triggered-vs-edge-triggered" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Level-Triggered vs Edge-Triggered
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#informer-watch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Informer 패턴 - Watch의 효율적 구현
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#14-kubernetes-mono-repo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.4 Kubernetes mono-repo 구조 탐색
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1.4 Kubernetes mono-repo 구조 탐색">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#staging" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        staging/ 디렉토리의 의미
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#15-" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.5 하나의 요청이 처리되기까지 - 전체 흐름 추적
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        요약
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="chapter-1-kubernetes">Chapter 1: Kubernetes 전체 아키텍처 조감<a class="headerlink" href="#chapter-1-kubernetes" title="Permanent link">&para;</a></h1>
+<h2 id="11-kubernetes-">1.1 Kubernetes란 무엇인가 - 운영 관점이 아닌 구현 관점<a class="headerlink" href="#11-kubernetes-" title="Permanent link">&para;</a></h2>
+<p>Kubernetes를 "컨테이너 오케스트레이션 플랫폼"이라고 설명하는 문서는 수없이 많다. 이 책은 그런 설명에서 한 발 더 나아간다. Kubernetes는 <strong>선언적 상태 관리 시스템(Declarative State Management System)</strong>이다. 사용자가 "원하는 상태(Desired State)"를 API를 통해 선언하면, 시스템은 끊임없이 현재 상태(Actual State)와 원하는 상태의 차이를 계산하고 그 차이를 없애려 한다.</p>
+<p>이 단순한 원칙이 어떻게 수천 대의 서버에서 수만 개의 컨테이너를 안정적으로 운영하는 시스템으로 구현되는지를 이 책에서 소스 코드와 함께 살펴본다.</p>
+<h3 id="kubernetes-135-timbernetes">Kubernetes 1.35 (Timbernetes)<a class="headerlink" href="#kubernetes-135-timbernetes" title="Permanent link">&para;</a></h3>
+<p>이 책은 Kubernetes 1.35를 기준으로 한다. 1.35의 주요 특징:</p>
+<ul>
+<li><strong>ValidatingAdmissionPolicy</strong> (CEL 기반): GA 전환</li>
+<li><strong>In-Place Pod Resource Resize</strong>: 실행 중인 Pod의 CPU/메모리 제한 변경</li>
+<li><strong>DRA (Dynamic Resource Allocation)</strong>: GPU 등 특수 리소스 할당 개선</li>
+<li><strong>PreferSameNode Traffic Distribution</strong>: 서비스 트래픽 로컬 우선 분배 GA</li>
+</ul>
+<hr />
+<h2 id="12">1.2 전체 컴포넌트 아키텍처<a class="headerlink" href="#12" title="Permanent link">&para;</a></h2>
+<p>Kubernetes는 크게 <strong>Control Plane</strong>과 <strong>Worker Node</strong> 두 영역으로 나뉜다.</p>
+<pre class="mermaid"><code>graph TB
+    subgraph "Control Plane"
+        API["kube-apiserver\n(pkg/apiserver)"]
+        ETCD["etcd\n(pkg/storage/etcd3)"]
+        SCHED["kube-scheduler\n(pkg/scheduler)"]
+        CM["kube-controller-manager\n(pkg/controller)"]
+
+        API &lt;--&gt;|"gRPC/Watch"| ETCD
+        SCHED --&gt;|"Watch Pods/Nodes\nBind API"| API
+        CM --&gt;|"Watch/Update\nResources"| API
+    end
+
+    subgraph "Worker Node 1"
+        KL["kubelet\n(pkg/kubelet)"]
+        KP["kube-proxy\n(pkg/proxy)"]
+        CRI["CRI\n(containerd/CRI-O)"]
+        POD1["Pod"]
+        POD2["Pod"]
+
+        KL --&gt;|"gRPC\nCRI Protocol"| CRI
+        CRI --&gt; POD1
+        CRI --&gt; POD2
+        KL --&gt;|"Watch Node/Pods"| API
+        KP --&gt;|"Watch Services\nEndpointSlices"| API
+    end
+
+    subgraph "Worker Node 2"
+        KL2["kubelet"]
+        KP2["kube-proxy"]
+        POD3["Pod"]
+    end
+
+    kubectl["kubectl / Client"] --&gt;|"HTTPS REST/Watch"| API</code></pre>
+<h3 id="control-plane">Control Plane 컴포넌트<a class="headerlink" href="#control-plane" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>컴포넌트</th>
+<th>역할</th>
+<th>주요 소스 경로</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>kube-apiserver</strong></td>
+<td>모든 상태의 게이트웨이. REST API, Watch, 인증/인가/어드미션</td>
+<td><code>cmd/kube-apiserver/</code>, <code>staging/src/k8s.io/apiserver/</code></td>
+</tr>
+<tr>
+<td><strong>etcd</strong></td>
+<td>클러스터 상태의 유일한 저장소. Raft 기반 분산 KV 스토어</td>
+<td>(외부 컴포넌트) <code>pkg/storage/etcd3/</code> (K8s 클라이언트)</td>
+</tr>
+<tr>
+<td><strong>kube-scheduler</strong></td>
+<td>새로운 Pod를 적합한 노드에 배치 결정</td>
+<td><code>cmd/kube-scheduler/</code>, <code>pkg/scheduler/</code></td>
+</tr>
+<tr>
+<td><strong>kube-controller-manager</strong></td>
+<td>다수의 컨트롤러를 단일 프로세스로 실행. 클러스터 상태 Reconcile</td>
+<td><code>cmd/kube-controller-manager/</code>, <code>pkg/controller/</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="worker-node">Worker Node 컴포넌트<a class="headerlink" href="#worker-node" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>컴포넌트</th>
+<th>역할</th>
+<th>주요 소스 경로</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>kubelet</strong></td>
+<td>각 노드의 에이전트. Pod 생명주기 관리, CRI 통신</td>
+<td><code>cmd/kubelet/</code>, <code>pkg/kubelet/</code></td>
+</tr>
+<tr>
+<td><strong>kube-proxy</strong></td>
+<td>서비스 추상화 구현. iptables/IPVS 규칙 관리</td>
+<td><code>cmd/kube-proxy/</code>, <code>pkg/proxy/</code></td>
+</tr>
+<tr>
+<td><strong>Container Runtime</strong></td>
+<td>실제 컨테이너 실행 (containerd, CRI-O). CRI 프로토콜 구현</td>
+<td>(외부: containerd, runc)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="13">1.3 이벤트 기반 아키텍처의 본질<a class="headerlink" href="#13" title="Permanent link">&para;</a></h2>
+<p>Kubernetes의 모든 컴포넌트는 <strong>Watch</strong> 메커니즘을 통해 상태 변화를 감지하고 반응한다. 이는 polling 기반이 아닌 이벤트 기반(event-driven) 설계다.</p>
+<h3 id="level-triggered-vs-edge-triggered">Level-Triggered vs Edge-Triggered<a class="headerlink" href="#level-triggered-vs-edge-triggered" title="Permanent link">&para;</a></h3>
+<p>Kubernetes는 흥미롭게도 <strong>Level-Triggered(수준 트리거)</strong> 방식을 채택한다:</p>
+<ul>
+<li><strong>Edge-Triggered</strong>: "Pod가 생성됨" 이벤트 자체를 처리</li>
+<li><strong>Level-Triggered</strong>: "현재 Pod 수가 Desired보다 적다"는 상태를 주기적으로 확인하고 처리</li>
+</ul>
+<p>이 설계 덕분에 이벤트 유실이나 컴포넌트 재시작 후에도 시스템이 자기 복구(self-healing)할 수 있다. 모든 컨트롤러가 "현재 상태를 원하는 상태로 맞추는" 행동을 반복하기 때문이다.</p>
+<pre class="mermaid"><code>sequenceDiagram
+    participant U as 사용자 (kubectl)
+    participant A as kube-apiserver
+    participant E as etcd
+    participant S as kube-scheduler
+    participant C as kubelet
+
+    U-&gt;&gt;A: POST /api/v1/namespaces/default/pods\n(Pod 생성 요청)
+    A-&gt;&gt;E: 인증/인가/어드미션 통과 후 저장
+    E--&gt;&gt;A: 저장 완료 (revision N)
+    A--&gt;&gt;U: 201 Created
+
+    Note over A,S: Watch 채널을 통한 이벤트 전파
+    A-&gt;&gt;S: ADDED Event (Pod, nodeName="")
+    S-&gt;&gt;S: 노드 선택 알고리즘 실행\n(Filter → Score → Bind)
+    S-&gt;&gt;A: POST /api/v1/.../binding\n(nodeName 설정)
+    A-&gt;&gt;E: Pod 업데이트 (nodeName 포함)
+
+    A-&gt;&gt;C: MODIFIED Event (Pod, nodeName="node-1")
+    C-&gt;&gt;C: Pod 스펙 분석\n이미지 풀 → 컨테이너 생성
+    C-&gt;&gt;A: PATCH /api/v1/.../pods/status\n(phase: Running)</code></pre>
+<h3 id="informer-watch">Informer 패턴 - Watch의 효율적 구현<a class="headerlink" href="#informer-watch" title="Permanent link">&para;</a></h3>
+<p>모든 컴포넌트는 API Server에 직접 연결하는 대신 <strong>Informer</strong> 패턴을 사용한다:</p>
+<pre class="mermaid"><code>graph LR
+    API["kube-apiserver\nWatch API"] --&gt;|"HTTP/2 Streaming"| R["Reflector\nclient-go/tools/cache/reflector.go"]
+    R --&gt;|"Delta 이벤트"| DF["DeltaFIFO Queue\nclient-go/tools/cache/delta_fifo.go"]
+    DF --&gt;|"처리"| IDX["Thread-safe Store\n(Indexer)\nclient-go/tools/cache/store.go"]
+    DF --&gt;|"이벤트 핸들러 호출"| WQ["WorkQueue\nclient-go/util/workqueue/"]
+    WQ --&gt;|"Worker goroutine"| RC["Reconcile 함수\n(Controller Logic)"]
+    IDX --&gt;|"캐시에서 직접 조회"| RC</code></pre>
+<p>이 패턴의 핵심:
+- <strong>Reflector</strong>: API Server와 Long-polling Watch 연결 유지
+- <strong>DeltaFIFO</strong>: 변경 이벤트를 순서대로 버퍼링
+- <strong>Indexer</strong>: 로컬 캐시로 API Server 부하 분산
+- <strong>WorkQueue</strong>: 중복 제거(deduplication), 재시도, rate limiting 제공</p>
+<p>소스 경로: <code>staging/src/k8s.io/client-go/tools/cache/</code></p>
+<hr />
+<h2 id="14-kubernetes-mono-repo">1.4 Kubernetes mono-repo 구조 탐색<a class="headerlink" href="#14-kubernetes-mono-repo" title="Permanent link">&para;</a></h2>
+<p>Kubernetes는 단일 GitHub 저장소(<code>kubernetes/kubernetes</code>)에서 관리된다. 이 구조를 이해하는 것이 소스 분석의 첫걸음이다.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>kubernetes/
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── cmd/                    # 모든 바이너리의 main() 진입점
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>│   ├── kube-apiserver/
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>│   ├── kube-scheduler/
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>│   ├── kube-controller-manager/
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>│   ├── kubelet/
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>│   └── kube-proxy/
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>│
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>├── pkg/                    # 내부 패키지 (외부 import 비권장)
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>│   ├── apiserver/          # API Server 구현
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>│   ├── scheduler/          # 스케줄러 구현
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>│   ├── controller/         # 컨트롤러들
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>│   ├── kubelet/            # kubelet 구현
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>│   ├── proxy/              # kube-proxy 구현
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>│   ├── volume/             # 볼륨 플러그인
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>│   ├── storage/            # 스토리지 레이어
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>│   └── admission/          # 어드미션 컨트롤러
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>│
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>├── staging/                # 별도 리포로 sync되는 라이브러리
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>│   └── src/k8s.io/
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>│       ├── apiserver/      # 공용 API Server 라이브러리
+</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>│       ├── client-go/      # K8s Go 클라이언트
+</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>│       ├── apimachinery/   # API 타입 시스템 (Object, TypeMeta, etc.)
+</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>│       ├── component-base/ # 공통 컴포넌트 기반 (metrics, logs)
+</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>│       └── apiextensions-apiserver/  # CRD 서버
+</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>│
+</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>├── vendor/                 # Go modules vendor 디렉토리
+</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>│   └── go.etcd.io/etcd/    # etcd 클라이언트
+</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a>│
+</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a>├── plugin/                 # 플러그인 (RBAC Authorizer 등)
+</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a>│   └── pkg/auth/authorizer/rbac/
+</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a>│
+</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a>├── test/                   # e2e 테스트
+</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a>├── hack/                   # 빌드/코드 생성 스크립트
+</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a>└── api/                    # OpenAPI 스펙
+</span></code></pre></div>
+<h3 id="staging">staging/ 디렉토리의 의미<a class="headerlink" href="#staging" title="Permanent link">&para;</a></h3>
+<p><code>staging/</code> 디렉토리에 있는 패키지들은 실제로는 각각 독립된 GitHub 저장소로 관리된다:</p>
+<table>
+<thead>
+<tr>
+<th>staging 경로</th>
+<th>실제 저장소</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>staging/src/k8s.io/client-go/</code></td>
+<td><code>github.com/kubernetes/client-go</code></td>
+</tr>
+<tr>
+<td><code>staging/src/k8s.io/apiserver/</code></td>
+<td><code>github.com/kubernetes/apiserver</code></td>
+</tr>
+<tr>
+<td><code>staging/src/k8s.io/apimachinery/</code></td>
+<td><code>github.com/kubernetes/apimachinery</code></td>
+</tr>
+</tbody>
+</table>
+<p>mono-repo 내에서는 심볼릭 링크로 연결되어 있고, 변경 시 자동으로 별도 저장소에도 반영된다.</p>
+<hr />
+<h2 id="15-">1.5 하나의 요청이 처리되기까지 - 전체 흐름 추적<a class="headerlink" href="#15-" title="Permanent link">&para;</a></h2>
+<p><code>kubectl create deployment nginx --image=nginx</code> 명령이 실행되면 내부에서 어떤 일이 일어나는지 전체 흐름을 추적해 보자.</p>
+<pre class="mermaid"><code>sequenceDiagram
+    participant U as kubectl
+    participant A as kube-apiserver
+    participant E as etcd
+    participant DC as Deployment Controller
+    participant RSC as ReplicaSet Controller
+    participant S as kube-scheduler
+    participant KL as kubelet (node-1)
+    participant RT as containerd
+
+    Note over U,A: 1. kubectl이 Deployment 생성 요청
+    U-&gt;&gt;A: POST /apis/apps/v1/deployments\n{"name": "nginx", "replicas": 1}
+    A-&gt;&gt;A: 인증 (x509 인증서 검증)
+    A-&gt;&gt;A: 인가 (RBAC: 이 사용자가 deployments 생성 가능?)
+    A-&gt;&gt;A: 어드미션 (Mutating → Validating)
+    A-&gt;&gt;E: Deployment 객체 저장
+    A--&gt;&gt;U: 201 Created
+
+    Note over A,DC: 2. Deployment Controller가 Watch 이벤트 수신
+    A-&gt;&gt;DC: Watch: ADDED Deployment/nginx
+    DC-&gt;&gt;DC: ReplicaSet 생성 결정\n(replicas=1, selector 설정)
+    DC-&gt;&gt;A: POST /apis/apps/v1/replicasets
+    A-&gt;&gt;E: ReplicaSet 저장
+
+    Note over A,RSC: 3. ReplicaSet Controller가 Pod 생성
+    A-&gt;&gt;RSC: Watch: ADDED ReplicaSet/nginx-xxx
+    RSC-&gt;&gt;RSC: 현재 Pod 수(0) &lt; 원하는 수(1)\n→ Pod 생성 필요
+    RSC-&gt;&gt;A: POST /api/v1/pods\n(nodeName 없이, 스케줄링 대기)
+    A-&gt;&gt;E: Pod 저장 (phase: Pending)
+
+    Note over A,S: 4. 스케줄러가 노드 선택
+    A-&gt;&gt;S: Watch: ADDED Pod/nginx-xxx (nodeName="")
+    S-&gt;&gt;S: Filter → Score → Select: node-1
+    S-&gt;&gt;A: POST /api/v1/.../binding\n(nodeName: "node-1")
+    A-&gt;&gt;E: Pod 업데이트 (nodeName: "node-1")
+
+    Note over A,KL: 5. kubelet이 Pod 실행
+    A-&gt;&gt;KL: Watch: MODIFIED Pod/nginx-xxx\n(nodeName: "node-1")
+    KL-&gt;&gt;KL: Pod Spec 분석\n볼륨 마운트, 네트워크 설정
+    KL-&gt;&gt;RT: RunPodSandbox() (CRI gRPC)
+    RT-&gt;&gt;RT: network namespace 생성\nCNI 플러그인 호출
+    KL-&gt;&gt;RT: CreateContainer() (CRI gRPC)
+    RT-&gt;&gt;RT: 이미지 풀 → 컨테이너 생성 (runc)
+    KL-&gt;&gt;RT: StartContainer() (CRI gRPC)
+
+    Note over KL,A: 6. kubelet이 상태 보고
+    KL-&gt;&gt;A: PATCH /api/v1/pods/nginx-xxx/status\n(phase: Running, containerStatuses: [{ready: true}])
+    A-&gt;&gt;E: Pod 상태 업데이트</code></pre>
+<p>이 흐름에서 주목할 점:
+1. <strong>API Server는 비즈니스 로직을 모른다</strong>: 단지 저장/검증/전달만 한다
+2. <strong>각 컨트롤러는 독립적</strong>: Deployment Controller는 ReplicaSet만 신경 쓰고, ReplicaSet Controller는 Pod만 신경 쓴다
+3. <strong>모든 컴포넌트는 Watch로 연결</strong>: 직접 호출(RPC)이 아닌 이벤트 기반</p>
+<hr />
+<h2 id="_1">요약<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Kubernetes는 선언적 상태 관리 시스템으로, Desired State와 Actual State의 차이를 끊임없이 해소한다</li>
+<li>Control Plane(apiserver, etcd, scheduler, controller-manager)과 Worker Node(kubelet, kube-proxy, container runtime)로 구성된다</li>
+<li>Level-Triggered 이벤트 처리 방식으로 자기 복구 능력을 갖춘다</li>
+<li>Informer(Reflector + DeltaFIFO + Indexer + WorkQueue) 패턴이 모든 컨트롤러의 공통 기반이다</li>
+<li>mono-repo 구조에서 <code>cmd/</code>(진입점), <code>pkg/</code>(내부 구현), <code>staging/</code>(공개 라이브러리)의 역할이 분리된다</li>
+</ul>
+<p>다음 챕터에서는 이 모든 컴포넌트의 기반이 되는 <strong>Go 런타임</strong>과 Kubernetes가 이를 어떻게 활용하는지 살펴본다.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../.." class="md-footer__link md-footer__link--prev" aria-label="이전: 홈">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                홈
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../ch02/" class="md-footer__link md-footer__link--next" aria-label="다음: Ch2 Go 런타임과 Kubernetes">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                Ch2 Go 런타임과 Kubernetes
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.footer", "search.highlight", "search.suggest", "content.code.copy", "content.code.annotate", "toc.follow"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+        <script src="https://unpkg.com/mermaid@10/dist/mermaid.min.js"></script>
+      
+    
+  </body>
+</html>
